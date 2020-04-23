@@ -14,6 +14,16 @@ Here are some glitch playgrounds you can remix to play with the element
 
 [Color picker using planar-range element](https://glitch.com/~planar-range-color)
 
+#### Playground of constraint examples
+
+[Keep thumb within a circle](https://glitch.com/~planar-range-disc)
+
+[Thumb only moves on the circle's perimeter](https://glitch.com/~planar-range-circle)
+
+[Thumb restricted in a triangle](https://glitch.com/~planar-range-triangle)
+
+[Multi-restriction color picker](https://glitch.com/~planar-range-triangle-colors)
+
 
 ## *\<planar-range-thumb\>*  [PlanarRangeThumb]
 
@@ -70,6 +80,8 @@ This is the main range element.
 
 **values**: An array of values, each representing a thumb. Each value object contains the `x`, `y`, and the `name` of the thumb.
 
+##validator**: A function that is called to validate the position of thumb. This is used when designing constraints for a thumb's movement. See constraints section below. 
+
 ## Styling
 
 By default <planar-range> is a square inline-block element with a border. It doesn't have to be a square, could be any rectangular size. It can be styled using CSS
@@ -82,3 +94,62 @@ planar-range {
   height: 200px;
 }
 ```
+
+## Constraints
+
+If you want to restrict the movement of a thumb to only certain parts, let's say only within a circle; you can provide a _validator_ function  to the planar range. The signature of the function looks like this:
+
+```typescript
+(point: [number, number], previous: [number, number], name: string | null) => [number, number]
+```
+
+You're passed in the point where the thumb would like to move to, the previous value of the thumb position, and the name of the thumb. The function returns what the effective position should be.
+
+So, if you want a the thumb to remain within a circle, you would check if the _point_ is within the desired circle. If _point_ is in the circle, return the _point_ itself. Else return _previous_ point indicating the value should not change. You could also return an interpolated value, 
+
+```javascript
+range.validator = (point) => {
+  // circle centered at 0.5, 0.5 with a radius of 0.5
+  const dist = Math.sqrt(Math.pow(point[0] - 0.5, 2) + Math.pow(point[1] - 0.5, 2));
+  if (dist < 0.5) {
+    return point;
+  }
+  // interpolate value on the thumb based on angle
+  const alpha = Math.atan2(point[1] - 0.5, point[0] - 0.5);
+  return [0.5 + 0.5 * Math.cos(alpha), 0.5 + 0.5 * Math.sin(alpha)];
+};
+```
+
+Example of when you want the thumb to move along a ring:
+
+```javascript
+range.validator = (point) => {
+  // ring centered at 0.5, 0.5 with a radius of 0.5
+  const alpha = Math.atan2(point[1] - 0.5, point[0] - 0.5);
+  return [0.5 + 0.5 * Math.cos(alpha), 0.5 + 0.5 * Math.sin(alpha)];
+};
+```
+
+Example of when you want the thumb to be restricted to within a triangle:
+
+```javascript
+range.validator = (point, prevPoint) => {
+  const [x, y] = point.map((d) => d * 300);
+  if (isInTriangle([x, y])) {
+    return point;
+  }
+  return prevPoint;
+};
+```
+
+All of these examples and more are available as glitch examples for you to play with.
+
+#### Playground of constraint examples
+
+[Keep thumb within a circle](https://glitch.com/~planar-range-disc)
+
+[Thumb only moves on the circle's perimeter](https://glitch.com/~planar-range-circle)
+
+[Thumb restricted in a triangle](https://glitch.com/~planar-range-triangle)
+
+[Multi-restriction color picker](https://glitch.com/~planar-range-triangle-colors)
